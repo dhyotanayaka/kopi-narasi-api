@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Kopi Narasi</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #F7F3E9;
+            margin: 0;
+            padding: 80px 20px;
+            color: #333;
+        }
+        .login-container {
+            max-width: 400px;
+            margin: 0 auto;
+            background-color: #FFFFFF;
+            padding: 40px 30px;
+            border-radius: 8px;
+            border: 2px solid #D5C7B8;
+        }
+        h1 {
+            text-align: center;
+            color: #4A3B32;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 30px;
+            font-size: 1.8em;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #4A3B32;
+        }
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #D5C7B8;
+            border-radius: 4px;
+            box-sizing: border-box;
+            background-color: #FDFDFD;
+            font-size: 1em;
+        }
+        input:focus {
+            outline: none;
+            border-color: #8E6E53;
+        }
+        button {
+            width: 100%;
+            padding: 14px;
+            background-color: #8E6E53;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        button:hover {
+            background-color: #6F533D;
+        }
+        .error-message {
+            color: #C0392B;
+            text-align: center;
+            margin-bottom: 15px;
+            font-weight: bold;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="login-container">
+    <h1>Kopi Narasi</h1>
+    <div id="pesan-error" class="error-message">Email atau Password Salah!</div>
+    
+    <form id="formLogin">
+        <div class="form-group">
+            <label>Email Pelanggan</label>
+            <input type="email" id="email" required placeholder="Masukkan email Anda">
+        </div>
+        <div class="form-group">
+            <label>Password</label>
+            <input type="password" id="password" required placeholder="Masukkan password Anda">
+        </div>
+        <button type="submit">Masuk</button>
+    </form>
+</div>
+
+<script>
+    document.getElementById('formLogin').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const emailInput = document.getElementById('email').value;
+        const passwordInput = document.getElementById('password').value;
+        const errorDiv = document.getElementById('pesan-error');
+
+        errorDiv.style.display = 'none';
+
+        // Mengirim data login ke API Laravel Anda
+        fetch('http://127.0.0.1:8000/api/login', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify({
+                email: emailInput,
+                password: passwordInput
+            })
+        })
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('Gagal login');
+            }
+            return response.json();
+        })
+        .then(data => {
+            // MENYIMPAN TOKEN OTOMATIS KE MEMORI BROWSER
+            localStorage.setItem('token_rahasia_ku', data.token);
+            
+            // Pindah otomatis ke halaman katalog jika sukses
+            window.location.href = 'katalog.html';
+        })
+        .catch(error => {
+            errorDiv.style.display = 'block';
+            console.error('Error:', error);
+        });
+    });
+</script>
+
+</body>
+</html>

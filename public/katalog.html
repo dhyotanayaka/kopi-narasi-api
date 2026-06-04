@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Katalog & Keranjang - Kopi Narasi</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #F7F3E9;
+            margin: 0;
+            padding: 40px 20px;
+            color: #333;
+        }
+        .container {
+            max-width: 700px;
+            margin: 0 auto;
+        }
+        .section-box {
+            background-color: #FFFFFF;
+            padding: 30px;
+            border-radius: 8px;
+            border: 2px solid #D5C7B8;
+            margin-bottom: 30px;
+        }
+        h1, h2 {
+            color: #4A3B32;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-top: 0;
+        }
+        h1 { text-align: center; margin-bottom: 30px; }
+        
+        .product-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+        }
+        .product-card {
+            background-color: #FDFDFD;
+            border: 2px solid #EFEBE1;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 6px solid #8E6E53;
+        }
+        .product-info h3 { margin: 0 0 5px 0; color: #4A3B32; }
+        .product-info p { margin: 0 0 10px 0; color: #666; font-size: 0.9em; }
+        .product-price { font-weight: bold; color: #2C3E50; }
+        
+        .btn-buy {
+            background-color: #8E6E53;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-weight: bold;
+            border-radius: 4px;
+            cursor: pointer;
+            text-transform: uppercase;
+            font-size: 0.85em;
+        }
+        .btn-buy:hover { background-color: #6F533D; }
+        
+        .cart-item {
+            background-color: #EFEBE1;
+            padding: 15px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .btn-cancel {
+            background-color: #C0392B;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            font-size: 0.8em;
+            font-weight: bold;
+            border-radius: 4px;
+            cursor: pointer;
+            text-transform: uppercase;
+        }
+        .btn-cancel:hover { background-color: #A93226; }
+
+        .btn-logout {
+            width: 100%;
+            padding: 12px;
+            background-color: #7F8C8D;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-weight: bold;
+            cursor: pointer;
+            text-transform: uppercase;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Kopi Narasi Digital</h1>
+
+    <div class="section-box">
+        <h2>Menu Kopi Tersedia</h2>
+        <div id="etalase-produk" class="product-grid">
+            <p style="color:#888; font-style:italic;">Memuat menu kopi...</p>
+        </div>
+    </div>
+
+    <div class="section-box">
+        <h2>Keranjang Belanja Anda</h2>
+        <div id="tempat-keranjang">
+            <p style="color:#888; font-style:italic;">Memuat isi keranjang...</p>
+        </div>
+    </div>
+
+    <button class="btn-logout" id="tombolLogout">Keluar (Logout)</button>
+</div>
+
+<script>
+    const tokenRahasia = localStorage.getItem('token_rahasia_ku'); 
+
+    if (!tokenRahasia) {
+        window.location.href = 'login.html';
+    }
+
+    muatMenuKopi();
+    muatIsiKeranjang();
+
+    function muatMenuKopi() {
+        fetch('http://127.0.0.1:8000/api/products')
+        .then(res => res.json())
+        .then(products => {
+            const etalase = document.getElementById('etalase-produk');
+            etalase.innerHTML = '';
+            
+            products.forEach(prod => {
+                etalase.innerHTML += `
+                    <div class="product-card">
+                        <div class="product-info">
+                            <h3>${prod.name}</h3>
+                            <p>${prod.description}</p>
+                            <span class="product-price">Rp${prod.price}</span>
+                        </div>
+                        <button class="btn-buy" onclick="tambahKeKeranjang(${prod.id})">Beli Kopi</button>
+                    </div>
+                `;
+            });
+        });
+    }
+
+    function muatIsiKeranjang() {
+        fetch('http://127.0.0.1:8000/api/cart', {
+            method: 'GET',
+            headers: {
+                'Authorization': 'Bearer ' + tokenRahasia,
+                'Accept': 'application/json'
+            }
+        })
+        .then(res => res.json())
+        .then(data => {
+            const wadah = document.getElementById('tempat-keranjang');
+            wadah.innerHTML = ''; 
+
+            if(data.keranjang_saya && data.keranjang_saya.length > 0) {
+                data.keranjang_saya.forEach(item => {
+                    const totalHarga = item.quantity * item.product.price;
+                    wadah.innerHTML += `
+                        <div class="cart-item">
+                            <div>
+                                <strong>${item.product.name}</strong><br>
+                                <small>Jumlah: ${item.quantity} x Rp${item.product.price}</small>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 20px;">
+                                <div style="font-weight:bold; color:#2C3E50;">Rp${totalHarga}</div>
+                                <button class="btn-cancel" onclick="cancelDariKeranjang(${item.id})">Cancel</button>
+                            </div>
+                        </div>
+                    `;
+                });
+            } else {
+                wadah.innerHTML = '<p style="color:#888; text-align:center;">Keranjang belanja Anda masih kosong.</p>';
+            }
+        });
+    }
+
+    function tambahKeKeranjang(productId) {
+        fetch('http://127.0.0.1:8000/api/cart', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + tokenRahasia,
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify({
+                product_id: productId,
+                quantity: 1 
+            })
+        })
+        .then(res => {
+            if(res.ok) {
+                muatIsiKeranjang(); 
+            }
+        });
+    }
+
+    function cancelDariKeranjang(cartId) {
+        fetch('http://127.0.0.1:8000/api/cart/' + cartId, {
+            method: 'DELETE',
+            headers: {
+                'Authorization': 'Bearer ' + tokenRahasia,
+                'Accept': 'application/json'
+            }
+        })
+        .then(res => {
+            if(res.ok) {
+                muatIsiKeranjang(); 
+            }
+        });
+    }
+
+    document.getElementById('tombolLogout').addEventListener('click', function() {
+        localStorage.removeItem('token_rahasia_ku');
+        window.location.href = 'login.html';
+    });
+</script>
+
+</body>
+</html>
